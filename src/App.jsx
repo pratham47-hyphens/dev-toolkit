@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useLocation, Navigate } from 'react-router';
 import {
   Braces,
   KeyRound,
@@ -23,22 +24,32 @@ import UuidGenerator from './components/UuidGenerator';
 import CronParser from './components/CronParser';
 
 const TOOLS = [
-  { id: 'json', label: 'JSON', tag: 'FMT-01', desc: 'Format, minify, and validate JSON', icon: Braces, component: JsonFormatter },
-  { id: 'jwt', label: 'JWT', tag: 'SEC-02', desc: 'Decode JWT header & payload locally', icon: KeyRound, component: JwtDecoder },
-  { id: 'base64', label: 'Base64', tag: 'ENC-03', desc: 'Encode and decode UTF-8 / Base64', icon: Binary, component: Base64Tool },
-  { id: 'regex', label: 'Regex', tag: 'PAT-04', desc: 'Live pattern matching with highlights', icon: Regex, component: RegexTester },
-  { id: 'sql', label: 'SQL', tag: 'QRY-05', desc: 'Indent SQL & uppercase keywords', icon: Database, component: SqlFormatter },
-  { id: 'hash', label: 'Hash', tag: 'CRY-06', desc: 'Generate SHA-256, SHA-512, and SHA-1', icon: Hash, component: HashGenerator },
-  { id: 'uuid', label: 'UUID', tag: 'GEN-07', desc: 'Bulk generate random UUID v4 strings', icon: Fingerprint, component: UuidGenerator },
-  { id: 'cron', label: 'Cron', tag: 'SCH-08', desc: 'Parse 5-field cron schedules', icon: Clock, component: CronParser },
+  { id: 'json', path: '/json-formatter', label: 'JSON', tag: 'FMT-01', title: 'JSON Formatter & Validator | DevToolkit', desc: 'Format, minify, and validate JSON locally in your browser with zero uploads.', icon: Braces, component: JsonFormatter },
+  { id: 'jwt', path: '/jwt-decoder', label: 'JWT', tag: 'SEC-02', title: 'JWT Decoder (Local & Private) | DevToolkit', desc: 'Decode JWT headers and payloads directly in your browser without sending tokens to any server.', icon: KeyRound, component: JwtDecoder },
+  { id: 'base64', path: '/base64', label: 'Base64', tag: 'ENC-03', title: 'Base64 Encoder & Decoder | DevToolkit', desc: 'Encode and decode UTF-8 text and Base64 strings fast and privately.', icon: Binary, component: Base64Tool },
+  { id: 'regex', path: '/regex-tester', label: 'Regex', tag: 'PAT-04', title: 'Online Regex Tester | DevToolkit', desc: 'Test regular expressions in real time with g, i, m flags and highlighted match previews.', icon: Regex, component: RegexTester },
+  { id: 'sql', path: '/sql-formatter', label: 'SQL', tag: 'QRY-05', title: 'SQL Formatter & Beautifier | DevToolkit', desc: 'Format raw SQL queries with uppercase keywords and clean indentation.', icon: Database, component: SqlFormatter },
+  { id: 'hash', path: '/hash-generator', label: 'Hash', tag: 'CRY-06', title: 'SHA-256 / SHA-512 Hash Generator | DevToolkit', desc: 'Generate SHA-256, SHA-512, and SHA-1 hashes locally using Web Crypto.', icon: Hash, component: HashGenerator },
+  { id: 'uuid', path: '/uuid-generator', label: 'UUID', tag: 'GEN-07', title: 'UUID v4 Generator | DevToolkit', desc: 'Bulk generate cryptographically secure random UUID v4 strings.', icon: Fingerprint, component: UuidGenerator },
+  { id: 'cron', path: '/cron-parser', label: 'Cron', tag: 'SCH-08', title: 'Cron Expression Parser | DevToolkit', desc: 'Parse 5-field cron expressions into plain English with quick presets.', icon: Clock, component: CronParser },
 ];
 
 export default function App() {
-  const [activeId, setActiveId] = useState('json');
+  const navigate = useNavigate();
+  const location = useLocation();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const ActiveTool = TOOLS.find((t) => t.id === activeId).component;
+  const matchedTool = TOOLS.find((t) => t.path === location.pathname);
+  const activeTool = matchedTool || (location.pathname === '/' ? TOOLS[0] : null);
+
+  // Update page title & meta description per route for SEO
+  useEffect(() => {
+    if (!activeTool) return;
+    document.title = activeTool.title;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', activeTool.desc);
+  }, [activeTool]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -65,8 +76,14 @@ export default function App() {
     );
   }, [query]);
 
-  const selectTool = (id) => {
-    setActiveId(id);
+  if (!activeTool) {
+    return <Navigate to="/" replace />;
+  }
+
+  const ActiveComponent = activeTool.component;
+
+  const selectTool = (path) => {
+    navigate(path);
     setPaletteOpen(false);
     setQuery('');
   };
@@ -78,7 +95,7 @@ export default function App() {
 
       <header className="sticky top-0 z-20 border-b border-cyan-500/15 bg-[#05070e]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/10 text-cyan-300 neon-glow">
               <Terminal className="h-5 w-5" />
             </div>
@@ -117,11 +134,11 @@ export default function App() {
         <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
           {TOOLS.map((tool) => {
             const Icon = tool.icon;
-            const isActive = tool.id === activeId;
+            const isActive = tool.id === activeTool.id;
             return (
               <button
                 key={tool.id}
-                onClick={() => setActiveId(tool.id)}
+                onClick={() => navigate(tool.path)}
                 className={`group flex shrink-0 items-center gap-2.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all duration-200 cursor-pointer ${isActive
                     ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-200 neon-glow'
                     : 'border-slate-800 bg-[#0b1020]/70 text-slate-400 hover:border-cyan-500/30 hover:text-slate-100'
@@ -140,8 +157,8 @@ export default function App() {
           })}
         </div>
 
-        <div key={activeId} className="glass-panel animate-panel rounded-2xl p-6 md:p-8">
-          <ActiveTool />
+        <div key={activeTool.id} className="glass-panel animate-panel rounded-2xl p-6 md:p-8">
+          <ActiveComponent />
         </div>
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/60 pt-4 font-mono text-[11px] text-slate-500">
@@ -168,7 +185,7 @@ export default function App() {
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && filteredTools.length > 0) {
-                    selectTool(filteredTools[0].id);
+                    selectTool(filteredTools[0].path);
                   }
                 }}
                 placeholder="Type a tool name (e.g. hash, uuid, cron, regex)..."
@@ -190,11 +207,11 @@ export default function App() {
               ) : (
                 filteredTools.map((tool) => {
                   const Icon = tool.icon;
-                  const isActive = tool.id === activeId;
+                  const isActive = tool.id === activeTool.id;
                   return (
                     <button
                       key={tool.id}
-                      onClick={() => selectTool(tool.id)}
+                      onClick={() => selectTool(tool.path)}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${isActive
                           ? 'bg-cyan-500/15 text-cyan-200'
                           : 'text-slate-300 hover:bg-slate-800/70'
