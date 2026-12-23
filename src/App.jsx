@@ -5,6 +5,9 @@ import {
   Binary,
   Regex,
   Database,
+  Hash,
+  Fingerprint,
+  Clock,
   ShieldCheck,
   Terminal,
   Search,
@@ -15,13 +18,19 @@ import JwtDecoder from './components/JwtDecoder';
 import Base64Tool from './components/Base64Tool';
 import RegexTester from './components/RegexTester';
 import SqlFormatter from './components/SqlFormatter';
+import HashGenerator from './components/HashGenerator';
+import UuidGenerator from './components/UuidGenerator';
+import CronParser from './components/CronParser';
 
 const TOOLS = [
-  { id: 'json', label: 'JSON Formatter', tag: 'FMT-01', desc: 'Format, minify, and validate JSON', icon: Braces, component: JsonFormatter },
-  { id: 'jwt', label: 'JWT Decoder', tag: 'SEC-02', desc: 'Decode JWT header & payload locally', icon: KeyRound, component: JwtDecoder },
-  { id: 'base64', label: 'Base64 Tool', tag: 'ENC-03', desc: 'Encode and decode UTF-8 / Base64', icon: Binary, component: Base64Tool },
-  { id: 'regex', label: 'Regex Tester', tag: 'PAT-04', desc: 'Live pattern matching with highlights', icon: Regex, component: RegexTester },
-  { id: 'sql', label: 'SQL Formatter', tag: 'QRY-05', desc: 'Indent SQL & uppercase keywords', icon: Database, component: SqlFormatter },
+  { id: 'json', label: 'JSON', tag: 'FMT-01', desc: 'Format, minify, and validate JSON', icon: Braces, component: JsonFormatter },
+  { id: 'jwt', label: 'JWT', tag: 'SEC-02', desc: 'Decode JWT header & payload locally', icon: KeyRound, component: JwtDecoder },
+  { id: 'base64', label: 'Base64', tag: 'ENC-03', desc: 'Encode and decode UTF-8 / Base64', icon: Binary, component: Base64Tool },
+  { id: 'regex', label: 'Regex', tag: 'PAT-04', desc: 'Live pattern matching with highlights', icon: Regex, component: RegexTester },
+  { id: 'sql', label: 'SQL', tag: 'QRY-05', desc: 'Indent SQL & uppercase keywords', icon: Database, component: SqlFormatter },
+  { id: 'hash', label: 'Hash', tag: 'CRY-06', desc: 'Generate SHA-256, SHA-512, and SHA-1', icon: Hash, component: HashGenerator },
+  { id: 'uuid', label: 'UUID', tag: 'GEN-07', desc: 'Bulk generate random UUID v4 strings', icon: Fingerprint, component: UuidGenerator },
+  { id: 'cron', label: 'Cron', tag: 'SCH-08', desc: 'Parse 5-field cron schedules', icon: Clock, component: CronParser },
 ];
 
 export default function App() {
@@ -105,7 +114,7 @@ export default function App() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-6xl px-6 py-8">
-        <div className="mb-6 flex flex-wrap gap-3">
+        <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
           {TOOLS.map((tool) => {
             const Icon = tool.icon;
             const isActive = tool.id === activeId;
@@ -113,7 +122,7 @@ export default function App() {
               <button
                 key={tool.id}
                 onClick={() => setActiveId(tool.id)}
-                className={`group flex items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer ${isActive
+                className={`group flex shrink-0 items-center gap-2.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all duration-200 cursor-pointer ${isActive
                     ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-200 neon-glow'
                     : 'border-slate-800 bg-[#0b1020]/70 text-slate-400 hover:border-cyan-500/30 hover:text-slate-100'
                   }`}
@@ -141,7 +150,6 @@ export default function App() {
         </footer>
       </main>
 
-      {/* Command Palette Modal */}
       {paletteOpen && (
         <div
           className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-24 backdrop-blur-sm"
@@ -163,7 +171,7 @@ export default function App() {
                     selectTool(filteredTools[0].id);
                   }
                 }}
-                placeholder="Type a tool name (e.g. regex, sql, jwt)..."
+                placeholder="Type a tool name (e.g. hash, uuid, cron, regex)..."
                 className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
               />
               <button
